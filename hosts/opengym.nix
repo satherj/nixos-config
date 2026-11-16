@@ -26,6 +26,14 @@ let
         done
       '';
     });
+    # Same story for the MCP server: frontend/src/lib imports ../../../api/coach/core, which
+    # upstream mcp.nix doesn't ship (mcp/Dockerfile does).
+    opengym-mcp = ogUpstream.opengym-mcp.overrideAttrs (old: {
+      postInstall = (old.postInstall or "") + ''
+        mkdir -p $out/lib/api/coach
+        cp -r ${opengym.sourceInfo.outPath}/api/coach/core $out/lib/api/coach/core
+      '';
+    });
   };
   home = "/Users/mac-mini";
   dataDir = "${home}/.local/share/opengym";
@@ -53,7 +61,7 @@ let
     }
 
     http://:${webPort} {
-      bind 127.0.0.1
+      bind 127.0.0.1 [::1]
       encode zstd gzip
       request_body {
         max_size 112MB
