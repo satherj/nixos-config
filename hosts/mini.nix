@@ -136,6 +136,22 @@ in
     };
   };
 
+  # Nightly agent review at 03:00, 45 minutes at most, so it ends before the security scan at 04:00: collects
+  # the eve agent's flagged conversations of the last 24 h in the cluster (redacted there; findings only reach
+  # the mini) and files deduplicated items in ~/work/fondaro. Run log: ~/work/fondaro/logs/agent-review.log.
+  # Runbook: fondaro-mono docs/runbooks/agent-review.md.
+  launchd.user.agents.agent-review-nightly = {
+    serviceConfig = {
+      Label = "com.fondaro.agent-review-nightly";
+      ProgramArguments = [ "/run/current-system/sw/bin/fish" "-l" "-c" "exec /Users/mac-mini/Developer/fondaro-mono/scripts/agent-review-nightly" ];
+      EnvironmentVariables.SHELL = "/run/current-system/sw/bin/fish";
+      WorkingDirectory = "/Users/mac-mini/Developer/fondaro-mono";
+      StartCalendarInterval = [ { Hour = 3; Minute = 0; } ];
+      StandardOutPath = "/Users/mac-mini/work/fondaro/logs/agent-review-launchd.log";
+      StandardErrorPath = "/Users/mac-mini/work/fondaro/logs/agent-review-launchd.log";
+    };
+  };
+
   # Nightly security scan at 04:00, so even Sunday's 90 minute sweep ends before triage at 06:00:
   # /security reads the code merged since the last good scan (the whole tree on Sunday) and files the
   # findings two verifiers confirm in ~/work/fondaro. Reads code only. Run log:
