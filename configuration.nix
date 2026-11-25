@@ -26,6 +26,11 @@ in
   boot.loader.timeout = 0;
   boot.loader.systemd-boot.configurationLimit = 10;
 
+  # Run the Synaptics touchpad (LEN2064) over SMBus/RMI4 instead of legacy PS/2. In PS/2 mode it
+  # stopped producing input (IRQs arriving, zero libinput events, survived a reboot); the kernel
+  # itself suggests this at boot. Needs i2c_piix4 (loaded) + rmi_smbus. Remove if it breaks the TrackPoint.
+  boot.kernelParams = [ "psmouse.synaptics_intertouch=1" ];
+
   networking.hostName = "nixos"; # Define your hostname.
   # networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
 
