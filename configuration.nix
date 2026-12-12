@@ -271,10 +271,39 @@ in
       ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p %h/ProtonDrive";
       ExecStart = "${pkgs.rclone}/bin/rclone mount protondrive: %h/ProtonDrive --vfs-cache-mode full --dir-cache-time 30s --rc";  # no ChangeNotify on Proton: short cache; `rclone rc vfs/refresh recursive=true` forces a refresh
       ExecStop = "/run/wrappers/bin/fusermount3 -uz %h/ProtonDrive";
+      TimeoutStopSec = 10;  # then SIGKILL, which frees anything stuck on the mount; pending uploads stay in the cache
       Restart = "on-failure";
       RestartSec = 15;
     };
   };
+
+  # Unmount Proton Drive before sleep, remount on wake (only if it was mounted). Anything waiting on the
+  # mount while the network is down can't be frozen, which made suspend fail in a loop until the battery died.
+  powerManagement =
+    let
+      mountctl = pkgs.writeShellScript "protondrive-sleep" ''
+        export PATH=${lib.makeBinPath [ pkgs.coreutils pkgs.util-linux config.systemd.package ]}
+        uid=$(id -u jonathans)
+        [ -S "/run/user/$uid/bus" ] || exit 0  # not logged in
+        marker=/run/protondrive-remount
+        ctl() {
+          timeout 20 setpriv --reuid=jonathans --regid=users --init-groups \
+            env XDG_RUNTIME_DIR="/run/user/$uid" systemctl --user "$@" rclone-protondrive.service
+        }
+        case "$1" in
+          sleep)
+            case "$(ctl show --property=ActiveState --value)" in
+              active|activating|reloading) touch "$marker"; ctl stop ;;
+            esac ;;
+          wake)
+            if [ -e "$marker" ]; then rm -f "$marker"; ctl start --no-block; fi ;;
+        esac
+      '';
+    in
+    {
+      powerDownCommands = "${mountctl} sleep || true";
+      resumeCommands = "${mountctl} wake || true";
+    };
 
   # Bluetooth pairing agent: without one bluez rejects pairing requests ("No agent available"),
   # so a device that lost its bond (e.g. the Pebble) loops connect/disconnect forever.
@@ -303,6 +332,8 @@ in
     options = "--delete-older-than 14d";
   };
   nix.settings.auto-optimise-store = true;
+  # Flush new store paths to disk before registering them, so a power cut cannot leave truncated files marked valid
+  nix.settings.fsync-store-paths = true;
   # This config is a flake (flake.nix pins nixpkgs); `nix-shell -p` / `nix run nixpkgs#…` follow the same pin
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
 

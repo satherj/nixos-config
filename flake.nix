@@ -14,11 +14,9 @@
       url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # openGym gym tracker on the mini (hosts/opengym.nix); the flake lives in a subdirectory
-    opengym.url = "github:DuarteSantos8/openGym?dir=contrib/nix";
   };
 
-  outputs = { nixpkgs, nixpkgs-unstable, home-manager, nix-darwin, opengym, ... }:
+  outputs = { nixpkgs, nixpkgs-unstable, home-manager, nix-darwin, ... }:
     let
       # herdr isn't in 26.05 yet
       fromUnstable = {
@@ -55,10 +53,8 @@
 
       # `darwin-apply` on the mini (defined in hosts/mini.nix)
       darwinConfigurations.mini = nix-darwin.lib.darwinSystem {
-        specialArgs = { inherit opengym; };
         modules = [
           ./hosts/mini.nix
-          ./hosts/opengym.nix
           fromUnstable
           home-manager.darwinModules.home-manager
           (homeFor "mac-mini")
