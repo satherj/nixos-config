@@ -374,7 +374,9 @@ in
     ghostty quickshell swaylock swayidle xwayland-satellite wl-mirror
     # chat (Electron; runs on Wayland via NIXOS_OZONE_WL)
     slack
-    # browser (replaced Helium: its WebRTC dropped Twilio calls that stock Chrome kept)
+    # browsers: Helium is the default (not in nixpkgs, see pkgs/helium.nix). Chrome stays as the fallback,
+    # notably for Twilio calls, which Helium's WebRTC dropped (Oct 2026, 0.18.2.1)
+    (callPackage ./pkgs/helium.nix { })
     google-chrome
     # remote desktop (unfree; outgoing connections work on Wayland, incoming control is flaky)
     anydesk
@@ -499,11 +501,11 @@ in
   xdg.mime.defaultApplications = {
     "inode/directory" = "org.gnome.Nautilus.desktop";
     "application/pdf" = "org.pwmt.zathura.desktop";
-    "text/html" = "google-chrome.desktop";
-    "x-scheme-handler/http" = "google-chrome.desktop";
-    "x-scheme-handler/https" = "google-chrome.desktop";
-    "x-scheme-handler/about" = "google-chrome.desktop";
-    "x-scheme-handler/unknown" = "google-chrome.desktop";
+    "text/html" = "helium.desktop";
+    "x-scheme-handler/http" = "helium.desktop";
+    "x-scheme-handler/https" = "helium.desktop";
+    "x-scheme-handler/about" = "helium.desktop";
+    "x-scheme-handler/unknown" = "helium.desktop";
     "application/zip" = "unzip-here.desktop";
     "application/x-zip-compressed" = "unzip-here.desktop";
   } // lib.genAttrs [
@@ -511,6 +513,17 @@ in
     "video/mpeg" "video/ogg" "video/x-flv" "video/3gpp" "video/x-m4v" "video/mp2t"
   ] (_: "mpv.desktop");
   services.gvfs.enable = true;
+
+  # Policies shared by Helium (/etc/chromium) and Chrome (/etc/opt/chrome). These extensions are force-installed
+  # in both and can only be removed here. Not listed: uBlock Origin Lite (Chrome only, Helium ships uBlock Origin).
+  programs.chromium = {
+    enable = true;
+    extensions = [
+      "ghmbeldphafepmbegfdlkpapadhbakde"  # Proton Pass
+      "fcoeoabgfenejglbffodgkkbkcdhcgfn"  # Claude
+      "kejbdjndbnbjgmefkgdddjlbokphdefk"  # Tag Assistant
+    ];
+  };
 
   # Chrome has no forced theme: pick Appearance > Theme > "GTK" once and it follows the GTK
   # colours the `theme` command generates (a pinned extension theme would override every preset).

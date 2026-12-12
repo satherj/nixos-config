@@ -4,7 +4,7 @@ My NixOS setup. A small flake around one `configuration.nix`, no home-manager: d
 
 - **Compositor:** [niri](https://github.com/YaLTeR/niri), with greetd + tuigreet for login
 - **Shell:** a custom [Quickshell](https://quickshell.org) desktop in [`quickshell/`](quickshell): bar, wifi/bluetooth/audio/battery panels, launcher, notifications, OSD, lock screen, polkit dialog and wallpaper picker (dynamic wallpapers that follow the time of day or the sun; import one with `wallpaper-dynamic <dynamicwallpaper.club URL>`), all Catppuccin Mocha
-- **Apps:** ghostty + fish, Google Chrome, yazi, Nautilus
+- **Apps:** ghostty + fish, [Helium](https://github.com/imputnet/helium-linux) (packaged in [`pkgs/helium.nix`](pkgs/helium.nix)) with Google Chrome as fallback, yazi, Nautilus
 
 Design rules for the shell (motion, materials, layout) and the reasoning behind them: [`docs/design.md`](docs/design.md).
 
