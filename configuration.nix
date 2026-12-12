@@ -501,17 +501,17 @@ in
   xdg.mime.defaultApplications = {
     "inode/directory" = "org.gnome.Nautilus.desktop";
     "application/pdf" = "org.pwmt.zathura.desktop";
-    "text/html" = "helium.desktop";
-    "x-scheme-handler/http" = "helium.desktop";
-    "x-scheme-handler/https" = "helium.desktop";
-    "x-scheme-handler/about" = "helium.desktop";
-    "x-scheme-handler/unknown" = "helium.desktop";
     "application/zip" = "unzip-here.desktop";
     "application/x-zip-compressed" = "unzip-here.desktop";
   } // lib.genAttrs [
     "video/mp4" "video/x-matroska" "video/webm" "video/quicktime" "video/x-msvideo"
     "video/mpeg" "video/ogg" "video/x-flv" "video/3gpp" "video/x-m4v" "video/mp2t"
-  ] (_: "mpv.desktop");
+  ] (_: "mpv.desktop") // lib.genAttrs [
+    # everything Chrome also claims (except PDF, which is zathura): any type left out here falls to Chrome
+    "text/html" "application/xhtml+xml" "application/xhtml_xml" "application/xml" "text/xml"
+    "application/rss+xml" "application/rdf+xml" "image/png" "image/jpeg" "image/gif" "image/webp"
+    "x-scheme-handler/http" "x-scheme-handler/https" "x-scheme-handler/about" "x-scheme-handler/unknown"
+  ] (_: "helium.desktop");
   services.gvfs.enable = true;
 
   # Policies shared by Helium (/etc/chromium) and Chrome (/etc/opt/chrome). These extensions are force-installed
