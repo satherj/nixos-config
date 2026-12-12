@@ -104,8 +104,9 @@ motion means gentler, not none). `QS_REDUCE_TRANSPARENCY=1` makes every frosted 
   Change both together.
 - **Window corners come from niri alone** (10 px, `clip-to-geometry`). Apps that draw their own
   rounded frame fight it (Chrome: turn on "Use system title bar and borders").
-- **Window focus border** (back on 2026-10-30): niri `border`, 1 px, accent @40 % on the focused
-  window and `surface1` elsewhere, same as `Theme.border`/`borderActive`; no glow. Since
+- **Window focus border** (back on 2026-10-30): niri `border`, 1 px, solid `surface2` on the focused
+  window (was accent @40 % until 2026-12-12: too loud, and the translucent border + ring overlapped
+  into brighter corners) and `surface1` elsewhere, same as `Theme.border`/`borderActive`; no glow. Since
   2026-11-01 the active pane is 2 px: a 1 px `focus-ring` in the same colour sits just outside the
   border (the ring lives in the gap and never resizes windows; border width is shared by all windows).
   A global rule sets `draw-border-with-background false`, or the inactive colour fills in behind

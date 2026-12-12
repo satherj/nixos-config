@@ -161,7 +161,7 @@ Singleton {
 
     // One discreet border for every surface; niri's focused-window border uses the same values
     readonly property color border: surface1
-    readonly property color borderActive: Qt.alpha(accent, 0.4)
+    readonly property color borderActive: surface2
     readonly property int borderWidth: 1
 
     // Hover/active fill on glass: a tint of the text colour, so it reads on any material. Fade it with

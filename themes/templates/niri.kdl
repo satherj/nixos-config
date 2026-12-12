@@ -3,14 +3,15 @@
 layout {
     // behind windows wherever the wallpaper isn't drawn yet
     background-color "{{crust}}"
-    // The ring is on (1px, focused window only) and adds to the border: the active pane is 2px
+    // The ring is on (1px, focused window only) and adds to the border: the active pane is 2px.
+    // Solid, not translucent: the two lines overlap at the rounded corners and would glow brighter there
     focus-ring {
-        active-color "{{accent}}66"
+        active-color "{{surface2}}"
         inactive-color "{{surface1}}00"
         urgent-color "{{red}}"
     }
     border {
-        active-color "{{accent}}66"
+        active-color "{{surface2}}"
         inactive-color "{{surface1}}"
         urgent-color "{{red}}"
     }
