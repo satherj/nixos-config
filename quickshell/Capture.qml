@@ -5,7 +5,9 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 
 // Screenshots and screen recording. Region screenshots use our own picker (ScreenshotOverlay.qml:
-// frozen screen, drag a region, or switch to picking a window / the whole screen) and grim; window
+// frozen screen, drag a region, or switch to picking a window / the whole screen). grim grabs the
+// screen before the picker opens and the selection is cropped from that frame, so menus that close
+// when the picker takes focus are still in the shot; window
 // and screen shots use niri's own tools. Recording: screenrec (pkgs/screenrec.py) for screens and
 // windows, which runs a patched gpu-screen-recorder and writes a .track.json of the cursor, clicks and
 // shortcuts beside the video, for zooms and cursor effects in post; wf-recorder + slurp for regions.
@@ -69,6 +71,17 @@ Singleton {
     // kind: "region" (picker), "text" (picker, OCR to the clipboard), "pick" (click a window),
     // "window" (focused window), "screen"
     function screenshot(kind) {
+        // Enter / Screen in the picker: save the frozen frame, so open menus stay in the shot
+        if (kind === "screen" && picking) {
+            picking = false;
+            const file = newScreenshotFile();
+            grim.file = file;
+            grim.command = ["sh", "-c", `mkdir -p "$1" && cp "$2" "$3" && wl-copy --type image/png < "$3"`, "sh", screenshotsDir, frozenFile, file];
+            grim.running = true;
+            return;
+        }
+        if (freeze.running)
+            return;
         UiState.close(true);
         picking = false;
         pickText = kind === "text";
@@ -77,7 +90,11 @@ Singleton {
         if (kind === "region" || kind === "text") {
             const out = Niri.workspaces.find(w => w.is_focused)?.output ?? "";
             pickScreen = Quickshell.screens.find(s => s.name === out) ?? UiState.screen ?? Quickshell.screens[0];
-            picking = true;
+            // Grab the screen first, then show the picker: mapping the picker takes keyboard focus,
+            // which closes open menus and popups (browser dropdowns, context menus) before a
+            // ScreencopyView could see them
+            freeze.command = ["grim", "-o", pickScreen.name, frozenFile];
+            freeze.running = true;
         } else if (kind === "pick") {
             // niri lets you click any window (tiled windows have no position we could hit-test)
             picker.running = true;
@@ -87,20 +104,36 @@ Singleton {
         }
     }
 
-    // Region in global logical coordinates, from the picker
+    // The frame the picker shows and crops from (XDG_RUNTIME_DIR is private to the user)
+    readonly property string frozenFile: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/quickshell-screenshot-freeze.png"
+    Process {
+        id: freeze
+        onExited: code => {
+            if (code === 0)
+                root.picking = true;
+            else
+                Osd.show("camera", "Screenshot failed");
+        }
+    }
+
+    function newScreenshotFile() {
+        return `${screenshotsDir}/Screenshot from ${Qt.formatDateTime(new Date(), "yyyy-MM-dd HH-mm-ss")}.png`;
+    }
+
+    // Region in pixels of the frozen frame, from the picker. Cropped from that frame rather than
+    // grabbed again, so whatever was on screen when PrtSc was pressed is what you get.
     function captureRegion(x, y, w, h) {
         picking = false;
-        const geom = `${Math.round(x)},${Math.round(y)} ${Math.round(w)}x${Math.round(h)}`;
-        // A beat for the picker to unmap; the picker showed a frozen copy of this same screen
+        const crop = `${Math.round(w)}x${Math.round(h)}+${Math.round(x)}+${Math.round(y)}`;
         if (pickText) {
             // Upscaled 2x in grey: tesseract reads small UI text far better that way
-            ocr.command = ["sh", "-c", `sleep 0.08; grim -g "$1" - | magick - -colorspace gray -resize 200% png:- | tesseract stdin stdout -l eng+swe+spa 2>/dev/null`, "sh", geom];
+            ocr.command = ["sh", "-c", `magick "$1" -crop "$2" +repage -colorspace gray -resize 200% png:- | tesseract stdin stdout -l eng+swe+spa 2>/dev/null`, "sh", frozenFile, crop];
             ocr.running = true;
             return;
         }
-        const file = `${screenshotsDir}/Screenshot from ${Qt.formatDateTime(new Date(), "yyyy-MM-dd HH-mm-ss")}.png`;
+        const file = newScreenshotFile();
         grim.file = file;
-        grim.command = ["sh", "-c", `mkdir -p "$1"; sleep 0.08; grim -g "$3" "$2" && wl-copy --type image/png < "$2"`, "sh", screenshotsDir, file, geom];
+        grim.command = ["sh", "-c", `mkdir -p "$1" && magick "$2" -crop "$4" +repage "$3" && wl-copy --type image/png < "$3"`, "sh", screenshotsDir, frozenFile, file, crop];
         grim.running = true;
     }
     Process {

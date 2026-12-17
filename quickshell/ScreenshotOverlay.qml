@@ -3,7 +3,8 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 
-// Region screenshot picker (Print). The screen freezes and dims; drag to select and the shot is
+// Region screenshot picker (Print). Shows the frame Capture grabbed just before it opened (so
+// menus that close when the picker takes focus are still there), dimmed; drag to select and the shot is
 // taken on release, with the selection shown undimmed plus its size. The toolbar (or W / Enter)
 // switches to clicking a window or capturing the whole screen; Text (or T) copies the text in the
 // selection instead (OCR, see Capture.qml). Esc cancels.
@@ -39,17 +40,17 @@ Variants {
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             WlrLayershell.namespace: "quickshell-screenshot"
 
-            Loader {
-                id: freeze
+            // The frame Capture grabbed before this window mapped (see Capture.screenshot)
+            Image {
+                id: frozen
                 anchors.fill: parent
-                active: win.visible
-                sourceComponent: ScreencopyView {
-                    captureSource: win.screen
-                    live: false
-                    paintCursor: false
-                }
+                source: "file://" + Capture.frozenFile
+                cache: false
+                smooth: true
             }
-            readonly property bool ready: freeze.item?.hasContent ?? false
+            readonly property bool ready: frozen.status === Image.Ready
+            // Frozen-frame pixels per logical pixel (the output scale)
+            readonly property real px: frozen.sourceSize.width > 0 ? frozen.sourceSize.width / width : 1
 
             Item {
                 id: keys
@@ -150,7 +151,7 @@ Variants {
                             sel.reset();
                             return;
                         }
-                        Capture.captureRegion(win.screen.x + sel.x, win.screen.y + sel.y, sel.w, sel.h);
+                        Capture.captureRegion(sel.x * win.px, sel.y * win.px, sel.w * win.px, sel.h * win.px);
                     }
                 }
 
