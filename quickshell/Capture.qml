@@ -71,9 +71,14 @@ Singleton {
     // kind: "region" (picker), "text" (picker, OCR to the clipboard), "pick" (click a window),
     // "window" (focused window), "screen"
     function screenshot(kind) {
-        // Enter / Screen in the picker: save the frozen frame, so open menus stay in the shot
-        if (kind === "screen" && picking) {
+        // A frame grabbed before the picker or the Capture menu (openMenu) opened
+        const frozen = picking || menuFrame;
+        menuFrame = false;
+        // Enter / Screen in the picker or the menu: save the frozen frame, so open menus stay in the shot
+        if (kind === "screen" && frozen) {
+            UiState.close(true);
             picking = false;
+            thumb = "";
             const file = newScreenshotFile();
             grim.file = file;
             grim.command = ["sh", "-c", `mkdir -p "$1" && cp "$2" "$3" && wl-copy --type image/png < "$3"`, "sh", screenshotsDir, frozenFile, file];
@@ -88,11 +93,16 @@ Singleton {
         // Never capture the previous shot's thumbnail
         thumb = "";
         if (kind === "region" || kind === "text") {
-            const out = Niri.workspaces.find(w => w.is_focused)?.output ?? "";
-            pickScreen = Quickshell.screens.find(s => s.name === out) ?? UiState.screen ?? Quickshell.screens[0];
+            if (frozen) {
+                // pickScreen is still the screen that frame came from
+                picking = true;
+                return;
+            }
+            pickScreen = focusedScreen();
             // Grab the screen first, then show the picker: mapping the picker takes keyboard focus,
             // which closes open menus and popups (browser dropdowns, context menus) before a
             // ScreencopyView could see them
+            freeze.after = "pick";
             freeze.command = ["grim", "-o", pickScreen.name, frozenFile];
             freeze.running = true;
         } else if (kind === "pick") {
@@ -108,11 +118,50 @@ Singleton {
     readonly property string frozenFile: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/quickshell-screenshot-freeze.png"
     Process {
         id: freeze
+        // "pick": open the region picker; "menu": open the Capture menu
+        property string after
         onExited: code => {
-            if (code === 0)
-                root.picking = true;
-            else
+            if (code !== 0) {
                 Osd.show("camera", "Screenshot failed");
+                return;
+            }
+            if (after === "menu") {
+                UiState.toggle("capture", root.pickScreen, true);
+                root.menuFrame = true;
+            } else {
+                root.picking = true;
+            }
+        }
+    }
+
+    function focusedScreen() {
+        const out = Niri.workspaces.find(w => w.is_focused)?.output ?? "";
+        return Quickshell.screens.find(s => s.name === out) ?? UiState.screen ?? Quickshell.screens[0];
+    }
+
+    // The Capture menu (Super+Shift+S). Like the picker, it takes keyboard focus when it opens, which
+    // closes browser dropdowns and context menus; so the screen is grabbed first and the menu's
+    // Region / Text / Screen options use that frame.
+    property bool menuFrame: false
+    function openMenu() {
+        if (UiState.panel === "capture") {
+            UiState.close(true);
+            return;
+        }
+        if (freeze.running || picking)
+            return;
+        thumb = "";
+        pickScreen = focusedScreen();
+        freeze.after = "menu";
+        freeze.command = ["grim", "-o", pickScreen.name, frozenFile];
+        freeze.running = true;
+    }
+    // The frame only stands for the moment the menu opened; forget it once the menu closes
+    Connections {
+        target: UiState
+        function onCurrentChanged() {
+            if (UiState.panel !== "capture")
+                root.menuFrame = false;
         }
     }
 

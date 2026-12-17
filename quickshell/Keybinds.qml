@@ -43,7 +43,7 @@ Singleton {
         [/call launcher keybinds/, "Keyboard shortcuts"],
         [/call launcher emoji/, "Emoji"],
         [/call lock lock/, "Lock screen"],
-        [/call panel toggle capture/, "Screenshot & recording menu"],
+        [/call screenshot menu/, "Screenshot & recording menu"],
         [/call recording toggle/, "Start / stop recording"],
         [/call recording discard/, "Discard recording"],
         [/set-volume .*\+/, "Volume up"],
