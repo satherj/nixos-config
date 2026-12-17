@@ -79,10 +79,6 @@ ShellRoot {
         function text(): void {
             Capture.screenshot("text");
         }
-        // Capture menu (Super+Shift+S), opened after grabbing the screen
-        function menu(): void {
-            Capture.openMenu();
-        }
     }
 
     // `qs ipc -p /etc/quickshell call recording toggle|stop|discard|screen|window|region`
