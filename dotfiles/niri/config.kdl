@@ -717,6 +717,17 @@ window-rule {
     default-floating-position x=12 y=48 relative-to="top-right"
 }
 
+// Global blur quality. Dual-kawase blur samples further apart per pass as `offset` grows; with
+// the defaults, at 1.25 scale, the downsampled wallpaper shows through as a blocky grid behind
+// translucent terminals. More passes with a smaller offset gives the same radius but smooth, and a
+// little noise hides the remaining banding.
+blur {
+    passes 4
+    offset 2.0
+    noise 0.03
+    saturation 1.2
+}
+
 // Ghostty matches the shell's frosted glass: translucent (background-opacity from the theme) over
 // a blur. Tiled terminals sit on the wallpaper, so the cheap default xray blur is right here.
 window-rule {
