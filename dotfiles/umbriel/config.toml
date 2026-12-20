@@ -4,7 +4,7 @@
 
 # Keep this exact spelling: Noctalia looks for it and otherwise adds its own line here
 [include.optional]
-files = ["noctalia.toml"]
+files = ["border.toml", "noctalia.toml"]
 
 [general]
 autostart = ["noctalia", "noctalia-theme", "umbriel-outputs", "clipboard-fixes"]

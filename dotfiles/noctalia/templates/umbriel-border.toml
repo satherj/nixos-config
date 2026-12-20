@@ -1,0 +1,4 @@
+# Softer focused border: the theme's accent at 20% opacity (last two digits: 33 = 20%, 1A = 10%, 4D = 30%).
+# A rule, because Noctalia keeps its own noctalia.toml last and its colours would win.
+[[window_rule]]
+border_color_focused = "#{{colors.primary.default.hex_stripped}}33"

@@ -22,6 +22,11 @@ builtin = "Kanagawa"
 [theme.templates]
 builtin_ids = ["umbriel", "luciole"]
 
+# Softer border around the focused window (included by umbriel/config.toml)
+[theme.templates.user.umbriel-border]
+input_path = "templates/umbriel-border.toml"
+output_path = "$XDG_CONFIG_HOME/umbriel/border.toml"
+
 # Theme/ holds the generated theme-colour backgrounds. Pick one and it follows the theme again
 # after using a picture.
 [wallpaper]
