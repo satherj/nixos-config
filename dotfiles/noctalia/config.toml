@@ -1,0 +1,59 @@
+# Noctalia base config. Changes made in its Settings window are saved to
+# ~/.local/state/noctalia/settings.toml and win over this file.
+# Reference: https://docs.noctalia.dev/noctalia/configuration/
+
+[shell]
+font_family = "Inter"
+polkit_agent = true
+umbriel_overview_type_to_launch_enabled = true
+
+[shell.panel]
+transparency_mode = "glass"
+
+[shell.screenshot]
+directory = "~/Pictures/Screenshots"
+
+[theme]
+mode = "dark"
+source = "builtin"
+builtin = "Kanagawa"
+
+# ghostty, GTK, zathura and mpv keep following the `theme` command (modules/theme.nix)
+[theme.templates]
+builtin_ids = ["umbriel", "luciole"]
+
+[wallpaper]
+directory = "~/Pictures/Wallpapers/dynamic"
+transition = ["fade"]
+
+[location]
+latitude = 40.4
+longitude = -3.7
+
+[nightlight]
+enabled = false
+temperature_night = 3400
+
+[idle]
+behavior_order = ["lock", "screen-off"]
+
+# With the lid closed the machine is suspended or driving another screen: don't lock on idle then
+[idle.behavior.lock]
+timeout = 600
+action = "command"
+command = "grep -q closed /proc/acpi/button/lid/LID/state || noctalia msg session lock"
+enabled = true
+
+[idle.behavior.screen-off]
+timeout = 900
+action = "screen_off"
+enabled = true
+
+[bar.main]
+margin_ends = 8
+margin_edge = 8
+background_opacity = 0.85
+
+[plugins]
+enabled = ["noctalia/screen_recorder"]
+auto_update = "none"

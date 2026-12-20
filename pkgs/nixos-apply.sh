@@ -109,7 +109,11 @@ if [[ ${1:-} == "-l" || ${1:-} == "--logout" ]]; then
   step "logout"
   for s in 3 2 1; do printf '\r    signing out in %s%s%s… (Ctrl+C to stay)' "$yellow" "$s" "$reset"; sleep 1; done
   printf '\n'
-  niri msg action quit --skip-confirmation
+  if [[ ${XDG_CURRENT_DESKTOP:-} == Umbriel ]]; then
+    umbriel msg session-quit skip-confirmation
+  else
+    niri msg action quit --skip-confirmation
+  fi
 # qs kill instead of pkill: the process is named .quickshell-wrapped, so pkill -x never matched
 elif qs kill -p /etc/quickshell >/dev/null 2>&1; then
   step "shell"

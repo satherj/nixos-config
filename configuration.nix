@@ -58,13 +58,10 @@ in
   };
 
   # Enable the GNOME Desktop Environment.
-  # Login: greetd + tuigreet (minimal TUI greeter), no GNOME/GDM
+  # Login: greetd with Noctalia's greeter (modules/noctalia.nix), no GNOME/GDM
   services.greetd = {
     enable = true;
-    settings.default_session = {
-      command = "${pkgs.tuigreet}/bin/tuigreet --user jonathans --time --remember --remember-session --asterisks --theme 'border=magenta;text=white;prompt=green;time=magenta;action=blue;button=yellow;container=black;input=white' --cmd niri-session";
-      user = "greeter";
-    };
+    settings.default_session.user = "greeter";
   };
   programs.dconf.enable = true;
 
@@ -499,7 +496,7 @@ in
     terminal = "ghostty";
   };
   xdg.mime.defaultApplications = {
-    "inode/directory" = "org.gnome.Nautilus.desktop";
+    "inode/directory" = "dev.noctalia.luciole.desktop";
     "application/pdf" = "org.pwmt.zathura.desktop";
     "application/zip" = "unzip-here.desktop";
     "application/x-zip-compressed" = "unzip-here.desktop";

@@ -27,6 +27,21 @@
         ];
       };
 
+      # Umbriel, Noctalia, its greeter and Luciole, packages and NixOS modules alike (modules/noctalia.nix)
+      noctaliaSuite = {
+        imports = map (m: "${nixpkgs-unstable}/nixos/modules/${m}") [
+          "programs/wayland/umbriel.nix"
+          "programs/wayland/noctalia.nix"
+          "services/display-managers/noctalia-greeter.nix"
+        ] ++ [ ./modules/noctalia.nix ];
+        nixpkgs.overlays = [
+          (final: prev: {
+            inherit (nixpkgs-unstable.legacyPackages.${final.stdenv.hostPlatform.system})
+              umbriel xdg-desktop-portal-umbriel noctalia noctalia-greeter luciole;
+          })
+        ];
+      };
+
       # The CLI environment shared by both machines (modules/home/cli.nix), via home-manager
       homeFor = user: {
         home-manager = {
@@ -46,6 +61,7 @@
         modules = [
           ./configuration.nix
           fromUnstable
+          noctaliaSuite
           home-manager.nixosModules.home-manager
           (homeFor "jonathans")
         ];
