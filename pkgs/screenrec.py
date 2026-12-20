@@ -7,7 +7,7 @@ Writes OUTPUT.mp4 and, unless --no-track, OUTPUT.track.json next to it. The curs
 video unless --cursor: post draws it from the track. Stop with SIGINT (saves); SIGTERM discards.
 
 Where the data comes from:
-- The cursor: gpu-screen-recorder, patched (patches/gpu-screen-recorder-cursor-track.patch), asks niri
+- The cursor: gpu-screen-recorder, patched (patches/gpu-screen-recorder-cursor-track.patch), asks the portal
   for the cursor as screencast metadata and logs its position and image per buffer to a
   .cursor.jsonl file, with the monotonic time the video's t=0 corresponds to.
 - Clicks, scrolls and shortcuts: the screenrec-input service (screenrec-input.py), over
@@ -38,7 +38,7 @@ INPUT_SOCKET = "/run/screenrec-input.sock"
 STATE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "screenrec"
 PORTAL_CANCELLED = 60  # gpu-screen-recorder's exit code when the portal dialog is dismissed
 FORMAT = "screen-track"
-# A frame's timestamp is when gpu-screen-recorder takes it, about a frame after niri sent it (and the
+# A frame's timestamp is when gpu-screen-recorder takes it, about a frame after the compositor sent it (and the
 # cursor metadata with it). Measured on the LG at 60 Hz by matching the cursor drawn into the video
 # against the track: the picture shows where the track was 22 ms earlier. Cursor samples are moved
 # that much later so they line up with the picture; clicks keep their input times.
@@ -107,7 +107,7 @@ def png(w, h, rgba):
 
 
 def straight_alpha(rgba):
-    """niri hands over premultiplied pixels. If no colour exceeds its alpha the image is premultiplied
+    """The compositor hands over premultiplied pixels. If no colour exceeds its alpha the image is premultiplied
     (a straight-alpha antialiased edge would have some), so divide it out."""
     px = bytearray(rgba)
     if any(px[i + c] > px[i + 3] for i in range(0, len(px), 4) for c in range(3)):
@@ -251,7 +251,7 @@ def merge(video, cursor_log, input_log, meta):
     clicks.sort(key=lambda c: c["t"])
 
     if not samples:
-        warnings.append("no cursor positions were logged (is niri sending cursor metadata?)")
+        warnings.append("no cursor positions were logged (is the compositor sending cursor metadata?)")
     meta["recorder"]["cursor_delay"] = CURSOR_DELAY
     return {
         "format": FORMAT,
@@ -275,9 +275,9 @@ def merge(video, cursor_log, input_log, meta):
 
 def focused_output():
     try:
-        out = subprocess.run(["niri", "msg", "-j", "focused-output"], capture_output=True, text=True, timeout=3)
-        o = json.loads(out.stdout)
-        return {"name": o.get("name"), "scale": (o.get("logical") or {}).get("scale")}
+        out = subprocess.run(["umbriel", "outputs", "--json"], capture_output=True, text=True, timeout=3)
+        o = next((o for o in json.loads(out.stdout) if o.get("focused")), {})
+        return {"name": o.get("name"), "scale": o.get("scale")}
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return {}
 

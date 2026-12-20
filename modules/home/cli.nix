@@ -1,5 +1,5 @@
 # Terminal environment shared by the ThinkPad and the Mac mini (home-manager).
-# Desktop bits (niri, Quickshell, GTK, ghostty itself) stay in configuration.nix.
+# Desktop bits (Umbriel, Noctalia, GTK, ghostty itself) stay in configuration.nix.
 { pkgs, ... }:
 
 {

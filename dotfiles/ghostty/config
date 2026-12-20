@@ -10,3 +10,7 @@ config-file = ?theme.conf
 # Super+V is remapped to Shift+Insert by keyd (configuration.nix); ghostty's default for that key
 # pastes the primary selection, so make it paste the real clipboard like every other app
 keybind = shift+insert=paste_from_clipboard
+
+# One process per window: under Umbriel, GTK can crash while closing a window, and with a shared
+# process that took every other terminal down with it
+gtk-single-instance = false

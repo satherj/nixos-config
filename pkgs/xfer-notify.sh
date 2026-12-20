@@ -1,5 +1,5 @@
 # xfer-notify <dest dir> <name>...: the ThinkPad's desktop notification for a file the mini just sent.
-# Clicking it shows the file in Nautilus (the folder, for several files).
+# Clicking it shows the file in the file manager (the folder, for several files).
 # Runs from an ssh session, which has no session bus, so point at the user's.
 DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u)/bus"
 export DBUS_SESSION_BUS_ADDRESS

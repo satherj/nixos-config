@@ -57,7 +57,6 @@ in
     LC_TIME = "es_ES.UTF-8";
   };
 
-  # Enable the GNOME Desktop Environment.
   # Login: greetd with Noctalia's greeter (modules/noctalia.nix), no GNOME/GDM
   services.greetd = {
     enable = true;
@@ -66,7 +65,7 @@ in
   programs.dconf.enable = true;
 
   # System-wide dark mode: GTK apps, libadwaita, and Chrome follow this via the Settings portal.
-  # adw-gtk3 gives GTK3 apps (Chrome in GTK mode) the libadwaita look; its colours come from the active `theme` preset (gtk.css).
+  # adw-gtk3 gives GTK3 apps (Chrome in GTK mode) the libadwaita look; its colours follow Noctalia's palette (the `theme` command).
   programs.dconf.profiles.user.databases = [{
     settings."org/gnome/desktop/interface" = {
       color-scheme = "prefer-dark";
@@ -126,7 +125,6 @@ in
   fonts.packages = with pkgs; [
     maple-mono.NF
     inter
-    (callPackage ./pkgs/phosphor-icons.nix { })
   ];
 
   # Configure keymap in X11
@@ -164,13 +162,13 @@ in
     };
   };
 
-  # Bluetooth (quickshell panel; bluetui = TUI behind its "More settings…")
+  # Bluetooth (Noctalia panel; bluetui = TUI)
   hardware.bluetooth = {
     enable = true;
     powerOnBoot = true;
   };
 
-  # Battery time estimates / power profiles (quickshell battery panel)
+  # Battery time estimates / power profiles (Noctalia battery panel)
   services.upower.enable = true;
   services.power-profiles-daemon.enable = true;
 
@@ -179,8 +177,7 @@ in
     "w /sys/class/power_supply/BAT0/charge_control_start_threshold - - - - 75"
     "w /sys/class/power_supply/BAT0/charge_control_end_threshold - - - - 80"
     # Dotfiles live in this repo (./dotfiles) and are symlinked into ~/.config, so they stay
-    # live-editable (niri hot-reloads) while being versioned. `L` never clobbers an existing path.
-    "L /home/jonathans/.config/niri - - - - /home/jonathans/nixos-staging/dotfiles/niri"
+    # live-editable while being versioned. `L` never clobbers an existing path.
     "L /home/jonathans/.config/ghostty - - - - /home/jonathans/nixos-staging/dotfiles/ghostty"
     "L /home/jonathans/.config/gtk-3.0/bookmarks - - - - /home/jonathans/nixos-staging/dotfiles/gtk-3.0/bookmarks"
     "L /home/jonathans/.config/zathura - - - - /home/jonathans/nixos-staging/dotfiles/zathura"
@@ -188,7 +185,7 @@ in
   ];
 
   # Proton Drive: mounted at ~/ProtonDrive via rclone (remote "protondrive", set up with `rclone config`)
-  # and shown in the Nautilus sidebar through dotfiles/gtk-3.0/bookmarks.
+  # and shown in the file manager sidebar through dotfiles/gtk-3.0/bookmarks.
   # rclone's Proton library refuses to list a whole folder when any item in it is signed by a key
   # that isn't one of our addresses ("no keyring is generated"); patch it to skip those checks.
   nixpkgs.overlays = [
@@ -201,7 +198,7 @@ in
         '';
       });
     })
-    # gpu-screen-recorder asks niri for the cursor as screencast metadata and logs it (position, image,
+    # gpu-screen-recorder asks the portal for the cursor as screencast metadata and logs it (position, image,
     # the video's time origin) when GSR_CURSOR_TRACK is set: the cursor half of screenrec's track
     (final: prev: {
       gpu-screen-recorder = prev.gpu-screen-recorder.overrideAttrs (old: {
@@ -352,8 +349,7 @@ in
   };
 
 
-  # --- niri (Wayland compositor); pick "niri" in GDM's session menu ---
-  programs.niri.enable = true;
+  # The desktop itself (Umbriel + Noctalia) is in modules/noctalia.nix
   security.polkit.enable = true;
   services.gnome.gnome-keyring.enable = true;
   environment.sessionVariables.NIXOS_OZONE_WL = "1";
@@ -366,9 +362,8 @@ in
   hardware.graphics.enable32Bit = true;
 
   environment.systemPackages = with pkgs; [
-    # niri essentials; quickshell is the bar, launcher and notification daemon (see below)
-    # swaylock stays only as an emergency fallback if the quickshell lock screen ever breaks
-    ghostty quickshell swaylock swayidle xwayland-satellite wl-mirror
+    # wl-mirror: Super+Shift+D mirrors the laptop screen (dotfiles/umbriel)
+    ghostty wl-mirror
     # chat (Electron; runs on Wayland via NIXOS_OZONE_WL)
     slack
     # browsers: Helium is the default (not in nixpkgs, see pkgs/helium.nix). Chrome stays as the fallback,
@@ -379,41 +374,28 @@ in
     anydesk
     # VNC client for the mini's macOS Screen Sharing (over Tailscale: vnc://mini); speaks Apple's auth
     remmina
-    # wlsunset = night light (driven by quickshell), playerctl = media keys in niri;
-    # the wallpaper is drawn by quickshell too (no swaybg)
-    wlsunset playerctl
-    imagemagick  # wallpaper thumbnails for the quickshell picker
-    # `wallpaper-dynamic <dynamicwallpaper.club URL | .heic>` imports a time-of-day wallpaper set
-    (writers.writePython3Bin "wallpaper-dynamic" { flakeIgnore = [ "E501" ]; }
-      (builtins.replaceStrings [ ''"heif-dec"'' ''"magick"'' ]
-        [ ''"${libheif.bin}/bin/heif-dec"'' ''"${imagemagick}/bin/magick"'' ]
-        (builtins.readFile ./pkgs/wallpaper-dynamic.py)))
-    # clipboard history + screen recording for the quickshell launcher / capture menu
-    cliphist wf-recorder slurp grim
-    # screenshot thumbnail: loupe opens it, satty annotates it, gio trashes it
-    loupe satty glib
-    # "Copy text" capture mode (OCR); English, Swedish and Spanish only, not all ~120 languages
-    (tesseract.override { enableLanguages = [ "eng" "swe" "spa" ]; })
-    wtype  # types the emoji picked in the launcher into the focused window
+    playerctl
+    imagemagick
+    grim slurp
+    loupe glib
     # screen and window recording: `screenrec` (pkgs/screenrec.py) runs gpu-screen-recorder (patched, see
     # the overlay) and writes a cursor/click track beside the video for Fondaro studio's zooms; the
-    # clicks come from screenrec-input (above). wf-recorder above still does regions.
+    # clicks come from screenrec-input (above).
     gpu-screen-recorder
     (writers.writePython3Bin "screenrec" { flakeIgnore = [ "E501" "W503" ]; }
       (builtins.replaceStrings [ ''GSR = "gpu-screen-recorder"'' ]
         [ ''GSR = "${gpu-screen-recorder}/bin/gpu-screen-recorder"'' ]
         (builtins.readFile ./pkgs/screenrec.py)))
-    wl-clipboard wl-clip-persist brightnessctl wiremix bluetui adwaita-icon-theme
+    wl-clipboard brightnessctl wiremix bluetui adwaita-icon-theme
     apple-cursor  # cursors: "macOS" (black, white outline) and "macOS-White"
     # adw-gtk3 (recoloured per theme preset via gtk.css) for GTK3 apps + Papirus icons with Catppuccin folders
     adw-gtk3
     (catppuccin-papirus-folders.override { flavor = "mocha"; accent = "blue"; })
-    # files: nautilus (GUI; rename/progress/conflicts stay inside its window, themed via gtk-4.0/gtk.css)
-    # ffmpegthumbnailer gives it video thumbnails (images/PDFs are built in); yazi is in modules/home/cli.nix
-    nautilus ffmpegthumbnailer
+    # files: Luciole (modules/noctalia.nix) and yazi (modules/home/cli.nix)
+    ffmpegthumbnailer
     fastfetch
     # `nixos-apply`: rebuild from the ~/nixos-staging flake with a live build tree (nom) and
-    # package diff (nvd), push to GitHub, restart quickshell. `-l` also signs you out afterwards.
+    # package diff (nvd), push to GitHub. `-l` also signs you out afterwards.
     (writeShellApplication {
       name = "nixos-apply";
       runtimeInputs = [ gitleaks nix-output-monitor nvd ];
@@ -441,7 +423,7 @@ in
     # dev tooling (git, gh, mise, fzf, lazygit, ... come from modules/home/cli.nix, shared with the mini)
     curl unzip
     # zip handling: `unzip-here <file.zip>` extracts next to the archive into a folder named after it
-    # (default app for .zip via xdg.mime below); Nautilus has its own right-click Compress/Extract
+    # (default app for .zip via xdg.mime below)
     (writeShellScriptBin "unzip-here" ''
       for f in "$@"; do
         base="''${f%.*}"
@@ -465,36 +447,8 @@ in
       mimeTypes = [ "application/zip" "application/x-zip-compressed" ];
       noDisplay = true;
     })
-    # Lid closed (niri switch-events): move every workspace off the laptop panel onto the first
-    # other connected output. No-op when the laptop is the only display.
-    (writeShellScriptBin "lid-close-move" ''
-      jq=${jq}/bin/jq
-      panel=$(niri msg -j outputs | $jq -r 'keys[] | select(startswith("eDP"))' | head -n1)
-      target=$(niri msg -j outputs | $jq -r --arg p "$panel" 'keys[] | select(. != $p)' | head -n1)
-      [ -n "$panel" ] && [ -n "$target" ] || exit 0
-      # --reference numbers are per-output indexes, so move the focused workspace instead:
-      # focus the panel, move one workspace that has windows (empty ones have no active window), repeat.
-      for _ in 1 2 3 4 5 6 7 8 9 10; do
-        ws=$(niri msg -j workspaces | $jq -r --arg p "$panel" \
-          '[.[] | select(.output == $p and .active_window_id != null)] | sort_by(.idx) | .[0].idx // empty')
-        [ -n "$ws" ] || break
-        niri msg action focus-monitor "$panel"
-        niri msg action focus-workspace "$ws"
-        niri msg action move-workspace-to-monitor "$target"
-      done
-    '')
   ];
 
-  # Quickshell desktop shell (bar, wifi/bluetooth/battery panels, launcher, notifications).
-  # QML lives next to this file in ./quickshell and is linked to /etc/quickshell;
-  # niri starts it with `qs -p /etc/quickshell` and binds talk to it via `qs ipc -p /etc/quickshell ...`
-  environment.etc."quickshell".source = ./quickshell;
-
-  # Nautilus: right-click "Open in Ghostty"; trash/mounts/network locations come from gvfs below
-  programs.nautilus-open-any-terminal = {
-    enable = true;
-    terminal = "ghostty";
-  };
   xdg.mime.defaultApplications = {
     "inode/directory" = "dev.noctalia.luciole.desktop";
     "application/pdf" = "org.pwmt.zathura.desktop";
@@ -525,13 +479,9 @@ in
   # Chrome has no forced theme: pick Appearance > Theme > "GTK" once and it follows the GTK
   # colours the `theme` command generates (a pinned extension theme would override every preset).
 
-  # Polkit auth prompts come from quickshell (PolkitDialog.qml), not polkit-gnome.
-  # The lock screen is quickshell too (Lock.qml); it checks passwords through this PAM service.
-  security.pam.services.quickshell = { };
-
   # macOS-style clipboard keys, system-wide. Super+C/V/X become Ctrl+Insert / Shift+Insert /
   # Shift+Delete, which GUI apps and terminals (incl. ghostty) all treat as copy/paste/cut
-  # without clashing with Ctrl+C = SIGINT. Other Super combos pass through to niri untouched.
+  # without clashing with Ctrl+C = SIGINT. Other Super combos pass through to Umbriel untouched.
   services.keyd = {
     enable = true;
     keyboards.default = {
@@ -552,7 +502,7 @@ in
     eval "$(${pkgs.mise}/bin/mise activate bash)"
 
     # Interactive terminals use fish (autosuggestions + syntax highlighting out of the box),
-    # but the login shell stays bash so the niri session / scripts keep working.
+    # but the login shell stays bash so the session / scripts keep working.
     if [[ $(${pkgs.procps}/bin/ps --no-header --pid=$PPID --format=comm) != "fish" && -z ''${BASH_EXECUTION_STRING} ]]; then
       shopt -q login_shell && LOGIN_OPTION='--login' || LOGIN_OPTION=""
       exec ${pkgs.fish}/bin/fish $LOGIN_OPTION

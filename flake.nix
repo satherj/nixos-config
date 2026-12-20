@@ -1,5 +1,5 @@
 {
-  description = "NixOS on a ThinkPad T14 (niri + a custom Quickshell desktop) and the headless Mac mini dev server";
+  description = "NixOS on a ThinkPad T14 (Umbriel + the Noctalia desktop) and the headless Mac mini dev server";
 
   # nixpkgs is pinned in flake.lock; `nix flake update` bumps it (for both machines)
   inputs = {
@@ -37,7 +37,10 @@
         nixpkgs.overlays = [
           (final: prev: {
             inherit (nixpkgs-unstable.legacyPackages.${final.stdenv.hostPlatform.system})
-              umbriel xdg-desktop-portal-umbriel noctalia noctalia-greeter luciole;
+              umbriel xdg-desktop-portal-umbriel noctalia noctalia-greeter luciole
+              # 26.05's GTK crashes when a window closes under Umbriel (frees its icon twice); this
+              # ghostty comes with a fixed one. Drop it once 26.05 has GTK 4.24.
+              ghostty;
           })
         ];
       };

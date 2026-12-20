@@ -7,7 +7,7 @@
 files = ["noctalia.toml"]
 
 [general]
-autostart = ["theme apply", "noctalia", "clipboard-fixes"]
+autostart = ["noctalia", "noctalia-theme", "umbriel-outputs", "clipboard-fixes"]
 show_cheatsheet = false
 # X11 apps render at the screen's real pixels instead of being upscaled
 xwayland_native_resolution = true
@@ -16,7 +16,8 @@ xwayland_native_resolution = true
 lid_close = "umbriel-lid close"
 lid_open = "umbriel-lid open"
 
-# Other screens start at scale 1. Add them by the "Config name" from `umbriel outputs`.
+# Other screens get a scale from their pixel density (umbriel-outputs). To choose one yourself,
+# add a section named after the screen's "Config name" in `umbriel outputs`.
 [output.eDP-1]
 scale = 1.25
 

@@ -1,4 +1,4 @@
-# nixos-apply: pull, build (nom), show what changed (nvd), switch, sync to GitHub, restart quickshell
+# nixos-apply: pull, build (nom), show what changed (nvd), switch, sync to GitHub
 # `nixos-apply -l` also signs you out afterwards, for changes that need a fresh session
 cd "$HOME"/nixos-staging
 
@@ -109,22 +109,7 @@ if [[ ${1:-} == "-l" || ${1:-} == "--logout" ]]; then
   step "logout"
   for s in 3 2 1; do printf '\r    signing out in %s%s%s… (Ctrl+C to stay)' "$yellow" "$s" "$reset"; sleep 1; done
   printf '\n'
-  if [[ ${XDG_CURRENT_DESKTOP:-} == Umbriel ]]; then
-    umbriel msg session-quit skip-confirmation
-  else
-    niri msg action quit --skip-confirmation
-  fi
-# qs kill instead of pkill: the process is named .quickshell-wrapped, so pkill -x never matched
-elif qs kill -p /etc/quickshell >/dev/null 2>&1; then
-  step "shell"
-  # A helper process sometimes aborts while the old shell exits; the crash handler then relaunches
-  # it about a second later, and launching ours too left two bars. Sweep for ~2.5s, then start one.
-  spin "restarting quickshell" sh -c '
-    for _ in 1 2 3 4 5 6; do
-      sleep 0.4
-      qs kill -p /etc/quickshell >/dev/null 2>&1
-    done
-    qs -p /etc/quickshell -d >/dev/null 2>&1'
+  umbriel msg session-quit skip-confirmation
 fi
 
 byes=("fresh snow on the system" "all flakes in place" "reproducibly yours" "the store is happy")
