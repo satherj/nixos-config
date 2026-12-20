@@ -13,6 +13,10 @@ transparency_mode = "glass"
 
 [shell.screenshot]
 directory = "~/Pictures/Screenshots"
+# After the image is copied, the file path replaces it on the clipboard, so Super+V works in
+# terminals (Claude Code). The image itself stays in clipboard history (Mod+B).
+pipe_to_command = true
+pipe_command = 'cat >/dev/null; [ -z "$NOCTALIA_SCREENSHOT_PATH" ] || printf %s "$NOCTALIA_SCREENSHOT_PATH" | wl-copy >/dev/null 2>&1'
 
 [theme]
 mode = "dark"
@@ -75,6 +79,12 @@ drawer = true
 hide_when_no_unread = true
 
 [widget.network]
+show_label = false
+
+[widget.volume]
+show_label = false
+
+[widget.battery]
 show_label = false
 
 [plugins]
