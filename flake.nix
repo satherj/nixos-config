@@ -74,6 +74,7 @@
       darwinConfigurations.mini = nix-darwin.lib.darwinSystem {
         modules = [
           ./hosts/mini.nix
+          ./hosts/cua-driver.nix
           fromUnstable
           home-manager.darwinModules.home-manager
           (homeFor "mac-mini")
